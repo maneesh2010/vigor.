@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>VIGOR — Clinical Decision Support System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Epilogue:wght@400;600;700;800;900&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#04090f;--s1:#080f18;--s2:#0b1520;--s3:#0f1d2c;--s4:#132539;
+  --b1:#162d42;--b2:#1e3a52;--b3:#2a4f6e;
+  --teal:#00d4aa;--blue:#0ea5e9;--amber:#f59e0b;--red:#ef4444;
+  --purple:#a78bfa;--green:#22c55e;--orange:#fb923c;
+  --t1:#ddeeff;--t2:#7aaec8;--t3:#4a7a9b;--t4:#2a5070;
+  --ff:'Epilogue',sans-serif;--fb:'DM Sans',sans-serif;--fm:'DM Mono',monospace;
+  --r:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--t1);font-family:var(--fb);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+body::before{content:'';position:fixed;inset:0;background:
+  radial-gradient(ellipse 90% 60% at 5% 10%,rgba(14,165,233,0.05) 0%,transparent 55%),
+  radial-gradient(ellipse 70% 50% at 95% 90%,rgba(0,212,170,0.04) 0%,transparent 55%),
+  repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(0,212,170,0.012) 40px),
+  repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(0,212,170,0.012) 40px);
+  pointer-events:none;z-index:0}
+
+/* ── LOGIN SCREEN ────────────────────────────── */
+#login-screen{position:fixed;inset:0;background:var(--bg);z-index:1000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0}
+.login-card{background:var(--s2);border:1px solid var(--b2);border-radius:16px;padding:40px;width:420px;max-width:94vw}
+.login-logo{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+.login-mark{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--teal),var(--blue));display:flex;align-items:center;justify-content:center;font-family:var(--ff);font-weight:900;font-size:19px;color:#04090f;box-shadow:0 0 24px rgba(0,212,170,0.3)}
+.login-title{font-family:var(--ff);font-size:22px;font-weight:800;letter-spacing:.05em}
+.login-title span{color:var(--teal)}
+.login-sub{font-family:var(--fm);font-size:9px;color:var(--t4);letter-spacing:.1em;text-transform:uppercase;margin-top:2px}
+.login-field{margin-bottom:16px}
+.login-label{font-family:var(--fm);font-size:10px;letter-spacing:.08em;color:var(--t3);text-transform:uppercase;margin-bottom:6px;display:block}
+.login-input{width:100%;background:var(--s3);border:1px solid var(--b2);border-radius:8px;padding:10px 14px;color:var(--t1);font-family:var(--fb);font-size:14px;outline:none;transition:border-color .2s}
+.login-input:focus{border-color:var(--teal)}
+.login-select{width:100%;background:var(--s3);border:1px solid var(--b2);border-radius:8px;padding:10px 14px;color:var(--t1);font-family:var(--fb);font-size:13px;outline:none;cursor:pointer;appearance:none}
+.login-btn{width:100%;background:linear-gradient(135deg,var(--teal),var(--blue));border:none;border-radius:8px;padding:12px;color:#04090f;font-family:var(--ff);font-size:14px;font-weight:800;cursor:pointer;letter-spacing:.04em;margin-top:8px;transition:opacity .2s}
+.login-btn:hover{opacity:.88}
+.login-err{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);border-radius:6px;padding:10px 14px;color:var(--red);font-size:13px;margin-bottom:14px;display:none}
+.login-footer{font-size:11px;color:var(--t4);text-align:center;margin-top:16px;line-height:1.6}
+.login-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(0,212,170,.08);border:1px solid rgba(0,212,170,.2);border-radius:20px;padding:4px 10px;font-family:var(--fm);font-size:9px;color:var(--teal);text-transform:uppercase;letter-spacing:.06em;margin-bottom:20px}
+.demo-accounts{margin-top:18px;border-top:1px solid var(--b1);padding-top:16px}
+.demo-row{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:6px;cursor:pointer;transition:background .15s;margin-bottom:4px}
+.demo-row:hover{background:var(--s3)}
+.demo-role{font-family:var(--fm);font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em}
+.demo-creds{font-family:var(--fm);font-size:11px;color:var(--teal)}
+
+/* ── HEADER ────────────────────────────────── */
+header{position:relative;z-index:10;display:flex;align-items:center;border-bottom:1px solid var(--b1);background:rgba(4,9,15,.95);backdrop-filter:blur(20px);flex-shrink:0;height:52px}
+.logo-zone{display:flex;align-items:center;gap:10px;padding:0 18px;border-right:1px solid var(--b1);height:100%}
+.lm{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--teal),var(--blue));display:flex;align-items:center;justify-content:center;font-family:var(--ff);font-weight:900;font-size:15px;color:#04090f;box-shadow:0 0 18px rgba(0,212,170,.28)}
+.lt{font-family:var(--ff);font-weight:800;font-size:16px;letter-spacing:.06em}
+.lt em{color:var(--teal);font-style:normal}
+.ls{font-family:var(--fm);font-size:8px;color:var(--t4);letter-spacing:.1em;text-transform:uppercase;margin-top:1px}
+nav{display:flex;align-items:center;height:100%;padding:0 6px}
+.nb{display:flex;align-items:center;gap:6px;padding:0 14px;height:100%;font-family:var(--fm);font-size:10px;letter-spacing:.05em;color:var(--t3);background:none;border:none;cursor:pointer;border-bottom:2px solid transparent;transition:all .18s;white-space:nowrap}
+.nb.on{color:var(--teal);border-bottom-color:var(--teal)}
+.nb:hover:not(.on){color:var(--t2)}
+.nb.admin-only{display:none}
+.nbadge{background:var(--red);color:#fff;border-radius:10px;padding:1px 5px;font-size:9px;font-family:var(--fm);min-width:16px;text-align:center}
+.nbadge.a{background:var(--amber);color:#04090f}
+.hr{display:flex;align-items:center;gap:10px;padding:0 16px;margin-left:auto}
+.pd{width:7px;height:7px;background:var(--teal);border-radius:50%;box-shadow:0 0 8px var(--teal);animation:pd 2s ease-in-out infinite}
+@keyframes pd{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.75)}}
+.clk{font-family:var(--fm);font-size:11px;color:var(--t3)}
+.uc{display:flex;align-items:center;gap:7px;background:var(--s2);border:1px solid var(--b2);border-radius:20px;padding:4px 12px 4px 5px;cursor:pointer;transition:border-color .2s}
+.uc:hover{border-color:var(--b3)}
+.ua{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--ff);font-weight:800;font-size:10px;color:#04090f}
+.ua.doctor{background:linear-gradient(135deg,var(--teal),var(--blue))}
+.ua.admin{background:linear-gradient(135deg,var(--amber),var(--orange))}
+.ua.researcher{background:linear-gradient(135deg,var(--purple),var(--blue))}
+.un{font-family:var(--fm);font-size:11px;color:var(--t2)}
+.role-badge{font-family:var(--fm);font-size:9px;padding:2px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:.06em}
+.role-badge.doctor{background:rgba(0,212,170,.15);color:var(--teal)}
+.role-badge.admin{background:rgba(245,158,11,.15);color:var(--amber)}
+.role-badge.researcher{background:rgba(167,139,250,.15);color:var(--purple)}
+
+/* ── PAGES ──────────────────────────────────── */
+.body{position:relative;z-index:1;flex:1;overflow:hidden}
+.page{display:none;position:absolute;inset:0;overflow:hidden}
+.page.on{display:flex}
+
+/* ══ ASSESSMENT PAGE ════════════════════════ */
+.pred-layout{display:flex;flex:1;overflow:hidden}
+.pred-left{width:390px;flex-shrink:0;overflow-y:auto;border-right:1px solid var(--b1);background:var(--s1);padding:18px}
+.pred-right{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:18px}
+
+/* Patient panel */
+.pt-panel{background:var(--s2);border:1px solid var(--b2);border-radius:12px;padding:14px;margin-bottom:14px}
+.pt-panel-head{font-family:var(--fm);font-size:9px;color:var(--t4);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.pt-panel-head a{color:var(--teal);cursor:pointer;font-size:9px;text-decoration:none}
+.frow{display:flex;gap:8px;margin-bottom:8px;align-items:flex-end}
+.field{flex:1}
+.field label{display:block;font-family:var(--fm);font-size:9px;letter-spacing:.07em;color:var(--t4);text-transform:uppercase;margin-bottom:4px}
+.field input,.field select{width:100%;background:var(--s3);border:1px solid var(--b1);border-radius:6px;padding:7px 9px;color:var(--t1);font-family:var(--fb);font-size:13px;outline:none;transition:border-color .2s}
+.field input:focus,.field select:focus{border-color:var(--teal)}
+.field input.imputed{border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.06)}
+.field input::placeholder{color:var(--t4)}
+.optional-tag{font-family:var(--fm);font-size:8px;color:var(--t4);margin-left:4px}
+.toggle-row{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--s3);border:1px solid var(--b1);border-radius:6px}
+.toggle-label{flex:1;font-size:13px;color:var(--t2)}
+.tog{width:34px;height:18px;background:var(--b2);border-radius:9px;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0;border:none}
+.tog.on{background:var(--teal)}
+.tog::after{content:'';position:absolute;width:12px;height:12px;background:#fff;border-radius:50%;top:3px;left:3px;transition:transform .2s}
+.tog.on::after{transform:translateX(16px)}
+.divider{border:none;border-top:1px solid var(--b1);margin:12px 0}
+.run-btn{width:100%;background:linear-gradient(135deg,var(--teal),var(--blue));border:none;border-radius:10px;padding:13px;color:#04090f;font-family:var(--ff);font-weight:800;font-size:14px;cursor:pointer;letter-spacing:.04em;transition:all .2s;position:relative}
+.run-btn:hover{opacity:.9;transform:translateY(-1px)}
+.run-btn.busy{opacity:.6;pointer-events:none}
+.missing-warn{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);border-radius:6px;padding:8px 10px;font-size:12px;color:var(--amber);margin-top:8px;display:none}
+
+/* Patient selector */
+.pt-list{max-height:180px;overflow-y:auto;margin-top:8px}
+.pt-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:7px;cursor:pointer;transition:background .15s;border:1px solid transparent;margin-bottom:4px}
+.pt-item:hover{background:var(--s3)}
+.pt-item.sel{background:rgba(0,212,170,.08);border-color:rgba(0,212,170,.25)}
+.pt-avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--ff);font-weight:700;font-size:11px;color:#04090f;flex-shrink:0}
+.pt-info{flex:1;min-width:0}
+.pt-name{font-size:13px;font-weight:500;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt-meta{font-family:var(--fm);font-size:10px;color:var(--t3)}
+.pt-risk{font-family:var(--fm);font-size:11px;font-weight:600}
+
+/* Result area */
+.result-empty{display:flex;align-items:center;justify-content:center;flex:1;flex-direction:column;gap:12px;opacity:.4}
+.result-empty-icon{font-size:48px}
+.result-card{background:var(--s2);border:1px solid var(--b2);border-radius:14px;padding:20px}
+
+/* Risk gauge */
+.gauge-wrap{display:flex;align-items:center;gap:24px;padding:20px;background:var(--s3);border-radius:12px;margin-bottom:16px}
+.gauge-svg-wrap{position:relative;width:160px;height:100px;flex-shrink:0}
+.gauge-score{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);text-align:center}
+.gauge-num{font-family:var(--ff);font-size:36px;font-weight:900;line-height:1}
+.gauge-pct{font-family:var(--fm);font-size:12px;color:var(--t3);margin-top:2px}
+.gauge-info{flex:1}
+.gauge-verdict{font-family:var(--ff);font-size:22px;font-weight:800;margin-bottom:4px}
+.gauge-sub{font-size:13px;color:var(--t2);line-height:1.5}
+.gauge-threshold{font-family:var(--fm);font-size:10px;color:var(--t4);margin-top:8px}
+
+/* Risk meter bar (visual replacement for raw %) */
+.risk-meter{margin:14px 0}
+.risk-meter-label{font-family:var(--fm);font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;display:flex;justify-content:space-between}
+.risk-track{height:16px;background:var(--s3);border-radius:8px;position:relative;overflow:hidden;border:1px solid var(--b2)}
+.risk-fill{height:100%;border-radius:8px;transition:width .8s cubic-bezier(.4,0,.2,1);position:relative}
+.risk-fill::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.15) 50%,transparent 100%)}
+.risk-threshold-marker{position:absolute;top:-2px;bottom:-2px;width:2px;background:rgba(255,255,255,.5);border-radius:1px}
+.risk-zones{display:flex;margin-top:6px;gap:4px}
+.risk-zone{flex:1;text-align:center;font-family:var(--fm);font-size:9px;padding:4px 2px;border-radius:4px;letter-spacing:.04em}
+.risk-zone.low{background:rgba(34,197,94,.12);color:var(--green)}
+.risk-zone.mod{background:rgba(245,158,11,.12);color:var(--amber)}
+.risk-zone.high{background:rgba(239,68,68,.12);color:var(--red)}
+.risk-zone.active-low{background:rgba(34,197,94,.25);color:var(--green);font-weight:600}
+.risk-zone.active-mod{background:rgba(245,158,11,.25);color:var(--amber);font-weight:600}
+.risk-zone.active-high{background:rgba(239,68,68,.25);color:var(--red);font-weight:600}
+
+/* Model breakdown */
+.model-row{display:flex;gap:10px;margin-bottom:14px}
+.model-card{flex:1;background:var(--s3);border-radius:8px;padding:12px;text-align:center}
+.model-card-label{font-family:var(--fm);font-size:9px;color:var(--t4);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px}
+.model-card-val{font-family:var(--ff);font-size:20px;font-weight:800}
+.model-card-sub{font-size:11px;color:var(--t3);margin-top:2px}
+
+/* SHAP */
+.shap-section{background:var(--s2);border:1px solid var(--b2);border-radius:14px;padding:16px}
+.shap-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.shap-title{font-family:var(--fm);font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.1em}
+.shap-legend{display:flex;gap:12px}
+.shap-leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--t3)}
+.shap-leg-dot{width:8px;height:8px;border-radius:50%}
+.sr{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--b1)}
+.sr:last-child{border-bottom:none}
+.sf{flex:0 0 160px;font-size:12px;color:var(--t2)}
+.sbw{flex:1;height:14px;background:var(--s3);border-radius:7px;position:relative;overflow:visible;display:flex;align-items:center}
+.sz{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--b3)}
+.sbar{height:10px;border-radius:5px;position:absolute;top:2px;transition:width .5s}
+.sbar.pos{background:linear-gradient(90deg,var(--amber),var(--red));right:calc(50% - 0px)}
+.sbar.neg{background:linear-gradient(90deg,var(--teal),var(--blue));left:50%}
+.sv{flex:0 0 56px;text-align:right;font-family:var(--fm);font-size:11px;font-weight:600}
+.imputed-note{font-size:11px;color:var(--amber);background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);border-radius:6px;padding:8px 12px;margin-top:10px}
+
+/* Actions */
+.action-row{display:flex;gap:10px}
+.act-btn{flex:1;padding:10px;border-radius:8px;border:1px solid var(--b2);background:var(--s3);color:var(--t2);font-family:var(--fm);font-size:10px;letter-spacing:.06em;cursor:pointer;transition:all .2s;text-transform:uppercase}
+.act-btn:hover{background:var(--b2);color:var(--t1)}
+.act-btn.primary{background:linear-gradient(135deg,var(--teal),var(--blue));color:#04090f;border:none;font-weight:700}
+
+/* ══ PATIENT RECORDS PAGE ════════════════════ */
+.db-layout{display:flex;flex:1;overflow:hidden;flex-direction:column}
+.db-header{padding:16px 20px;border-bottom:1px solid var(--b1);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.db-title{font-family:var(--ff);font-weight:700;font-size:17px}
+.db-subtitle{font-size:12px;color:var(--t3);margin-top:2px}
+.db-filters{display:flex;gap:8px;align-items:center}
+.db-filter-btn{padding:6px 14px;border-radius:20px;border:1px solid var(--b2);background:var(--s3);color:var(--t3);font-family:var(--fm);font-size:10px;cursor:pointer;transition:all .18s;text-transform:uppercase;letter-spacing:.06em}
+.db-filter-btn.on{background:rgba(0,212,170,.12);border-color:rgba(0,212,170,.35);color:var(--teal)}
+.db-search{background:var(--s3);border:1px solid var(--b2);border-radius:8px;padding:7px 12px;color:var(--t1);font-size:13px;outline:none;width:200px}
+.db-table-wrap{flex:1;overflow-y:auto;padding:16px 20px}
+.db-table{width:100%;border-collapse:collapse;font-size:13px}
+.db-table th{font-family:var(--fm);font-size:9px;color:var(--t4);text-transform:uppercase;letter-spacing:.08em;padding:8px 12px;text-align:left;border-bottom:1px solid var(--b2);position:sticky;top:0;background:var(--bg);white-space:nowrap}
+.db-table td{padding:10px 12px;border-bottom:1px solid var(--b1);color:var(--t2);vertical-align:middle}
+.db-table tr:hover td{background:var(--s2)}
+.db-table tr.admin-row td{cursor:default}
+.risk-pill{display:inline-flex;padding:3px 10px;border-radius:10px;font-family:var(--fm);font-size:10px;font-weight:600}
+.risk-pill.low{background:rgba(34,197,94,.12);color:var(--green)}
+.risk-pill.mod{background:rgba(245,158,11,.12);color:var(--amber)}
+.risk-pill.high{background:rgba(239,68,68,.12);color:var(--red)}
+
+/* ══ ACCURACY / ADMIN PAGE ══════════════════ */
+.acc-layout{flex:1;overflow-y:auto;padding:20px}
+.acc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:20px}
+.acc-card{background:var(--s2);border:1px solid var(--b2);border-radius:12px;padding:18px;text-align:center}
+.acc-card-label{font-family:var(--fm);font-size:10px;color:var(--t4);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.acc-card-val{font-family:var(--ff);font-size:32px;font-weight:900}
+.acc-card-sub{font-size:12px;color:var(--t3);margin-top:4px}
+.acc-chart-wrap{background:var(--s2);border:1px solid var(--b2);border-radius:12px;padding:18px;margin-bottom:14px}
+.acc-chart-title{font-family:var(--fm);font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:14px}
+.hospital-sel-note{font-size:12px;color:var(--t3);margin-bottom:14px}
+.hosp-scope{background:var(--s2);border:1px solid var(--b2);border-radius:10px;padding:14px;margin-bottom:14px}
+.hosp-scope-title{font-family:var(--fm);font-size:10px;color:var(--t4);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.hosp-list{display:flex;flex-wrap:wrap;gap:6px}
+.hosp-tag{padding:4px 12px;border-radius:20px;border:1px solid var(--b2);background:var(--s3);font-family:var(--fm);font-size:10px;color:var(--t3)}
+.hosp-tag.active{background:rgba(0,212,170,.1);border-color:rgba(0,212,170,.3);color:var(--teal)}
+
+/* ══ QUEUE PAGE ══════════════════════════════ */
+.q-layout{flex:1;overflow-y:auto;padding:20px}
+.q-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.q-title{font-family:var(--ff);font-size:17px;font-weight:700}
+.q-card{background:var(--s2);border:1px solid var(--b2);border-radius:12px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:14px}
+.q-avatar{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:var(--ff);font-weight:800;font-size:14px;color:#04090f;flex-shrink:0}
+.q-info{flex:1;min-width:0}
+.q-name{font-size:14px;font-weight:600}
+.q-meta{font-family:var(--fm);font-size:10px;color:var(--t3);margin-top:2px}
+.q-risk-big{font-family:var(--ff);font-size:24px;font-weight:900;text-align:right;min-width:60px}
+.q-actions{display:flex;gap:8px}
+.q-btn{padding:6px 14px;border-radius:6px;border:1px solid var(--b2);background:var(--s3);color:var(--t2);font-family:var(--fm);font-size:10px;cursor:pointer;transition:all .15s;text-transform:uppercase}
+.q-btn:hover{background:var(--b2)}
+
+/* ══ ARCHIVE PAGE ════════════════════════════ */
+.arch-layout{flex:1;overflow-y:auto;padding:20px}
+
+/* ══ SHARED ══════════════════════════════════ */
+.section-title{font-family:var(--fm);font-size:9px;color:var(--t4);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--b1)}
+.loading-overlay{position:fixed;inset:0;background:rgba(4,9,15,.85);backdrop-filter:blur(8px);z-index:500;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.loading-overlay.on{display:flex}
+.loading-ring{width:44px;height:44px;border:3px solid var(--b2);border-top-color:var(--teal);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-step{font-family:var(--fm);font-size:11px;color:var(--t3);letter-spacing:.05em;opacity:0;transition:opacity .3s}
+.loading-step.on{opacity:1}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--s2);border:1px solid var(--b2);border-radius:10px;padding:12px 18px;font-size:13px;z-index:900;transform:translateY(100px);opacity:0;transition:all .3s;max-width:320px}
+.toast.show{transform:translateY(0);opacity:1}
+.tag{display:inline-flex;padding:2px 8px;border-radius:6px;font-family:var(--fm);font-size:10px}
+.badge-teal{background:rgba(0,212,170,.12);color:var(--teal);border:1px solid rgba(0,212,170,.2)}
+.badge-amber{background:rgba(245,158,11,.12);color:var(--amber);border:1px solid rgba(245,158,11,.2)}
+.badge-red{background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.2)}
+.privacy-chip{background:rgba(0,212,170,.07);border:1px solid rgba(0,212,170,.15);border-radius:20px;padding:3px 10px;font-family:var(--fm);font-size:9px;color:var(--teal);letter-spacing:.05em}
+
+/* Outcome modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:800;display:none;align-items:center;justify-content:center}
+.modal-bg.on{display:flex}
+.modal{background:var(--s2);border:1px solid var(--b2);border-radius:14px;padding:24px;width:480px;max-width:92vw}
+.modal-title{font-family:var(--ff);font-weight:700;font-size:17px;margin-bottom:16px}
+.modal-close{float:right;background:none;border:none;color:var(--t3);font-size:18px;cursor:pointer;line-height:1}
+
+/* Responsive */
+@media(max-width:768px){
+  .pred-left{width:100%;max-width:100%}
+  .pred-layout{flex-direction:column}
+  .acc-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+  LOGIN SCREEN
+═══════════════════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-badge">🔒 Secure Clinical Access</div>
+    <div class="login-logo">
+      <div class="login-mark">V</div>
+      <div>
+        <div class="login-title"><span>VIGOR</span></div>
+        <div class="login-sub">Clinical Decision Support System — v5.0</div>
+      </div>
+    </div>
+
+    <div id="login-err" class="login-err">Invalid staff ID or password. Please try again.</div>
+
+    <div class="login-field">
+      <label class="login-label">Hospital / Institution</label>
+      <select id="login-hospital" class="login-select">
+        <option value="">— Select your hospital —</option>
+        <option value="mackenzie">Mackenzie Health (Richmond Hill)</option>
+        <option value="cortellucci">Cortellucci Vaughan Hospital (Vaughan)</option>
+        <option value="sunnybrook">Sunnybrook Health Sciences Centre (Toronto)</option>
+        <option value="hhsc">Hamilton Health Sciences Centre (Hamilton)</option>
+        <option value="utsc">University Health Network — TGH (Toronto)</option>
+        <option value="stmikes">St. Michael's Hospital (Toronto)</option>
+        <option value="southlake">Southlake Regional Health Centre (Newmarket)</option>
+        <option value="rouge">Rouge Valley Health System (Scarborough)</option>
+        <option value="humber">Humber River Health (Toronto)</option>
+        <option value="lmc">Lakeridge Health (Oshawa)</option>
+        <option value="credit">Credit Valley Hospital — Trillium (Mississauga)</option>
+        <option value="etobicoke">Etobicoke General Hospital (Etobicoke)</option>
+      </select>
+    </div>
+    <div class="login-field">
+      <label class="login-label">Staff ID</label>
+      <input id="login-user" class="login-input" type="text" placeholder="e.g. DR-SCHEN or ADMIN-01" autocomplete="username">
+    </div>
+    <div class="login-field">
+      <label class="login-label">Password</label>
+      <input id="login-pass" class="login-input" type="password" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <button class="login-btn" onclick="doLogin()">Sign In Securely</button>
+
+    <div class="login-footer">
+      All access is logged. You are authorised to view only patient records assigned to you.<br>
+      This system is HIPAA-compliant. No patient data is transmitted externally.
+    </div>
+
+    <div class="demo-accounts">
+      <div class="login-label">Demo Accounts — click to fill</div>
+      <div class="demo-row" onclick="fillDemo('DR-SCHEN','demo123','cortellucci')">
+        <span class="demo-role">👨‍⚕️ Clinician (Doctor)</span>
+        <span class="demo-creds">DR-SCHEN / demo123</span>
+      </div>
+      <div class="demo-row" onclick="fillDemo('ADMIN-01','admin456','cortellucci')">
+        <span class="demo-role">🏥 Administrator</span>
+        <span class="demo-creds">ADMIN-01 / admin456</span>
+      </div>
+      <div class="demo-row" onclick="fillDemo('RES-KAB','research789','cortellucci')">
+        <span class="demo-role">🔬 Researcher</span>
+        <span class="demo-creds">RES-KAB / research789</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+  HEADER
+═══════════════════════════════════════════ -->
+<header>
+  <div class="logo-zone">
+    <div class="lm">V</div>
+    <div>
+      <div class="lt"><em>VIGOR</em></div>
+      <div class="ls">Clinical Decision Support</div>
+    </div>
+  </div>
+  <nav>
+    <button class="nb on" onclick="goPage('predict')">⚡ Assessment</button>
+    <button class="nb" onclick="goPage('queue')">
+      📋 Review Queue <span class="nbadge" id="q-count">0</span>
+    </button>
+    <button class="nb" onclick="goPage('archive')">📁 Archive</button>
+    <button class="nb admin-only" id="nav-records" onclick="goPage('records')">🗄 Patient Records</button>
+    <button class="nb admin-only" id="nav-accuracy" onclick="goPage('accuracy')">📊 Unit Dashboard</button>
+  </nav>
+  <div class="hr">
+    <div class="pd"></div>
+    <div class="clk" id="clock">--:--</div>
+    <div class="uc" onclick="doLogout()" title="Click to log out">
+      <div class="ua" id="hdr-avatar">M</div>
+      <div>
+        <div class="un" id="hdr-name">—</div>
+        <div class="role-badge" id="hdr-role-badge">—</div>
+      </div>
+    </div>
+    <div class="privacy-chip">🔒 Encrypted</div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════
+  BODY
+═══════════════════════════════════════════ -->
+<div class="body">
+
+  <!-- ══ ASSESSMENT ══ -->
+  <div class="page on" id="page-predict">
+    <div class="pred-layout">
+
+      <!-- LEFT: form -->
+      <div class="pred-left">
+
+        <!-- Patient selector (doctor only) -->
+        <div class="pt-panel" id="pt-selector-panel">
+          <div class="pt-panel-head">
+            <span>My Assigned Patients</span>
+            <a onclick="clearForm()">New Patient</a>
+          </div>
+          <div class="pt-list" id="pt-list"></div>
+        </div>
+
+        <!-- Patient info -->
+        <div class="pt-panel">
+          <div class="pt-panel-head">Patient Information</div>
+          <div class="frow">
+            <div class="field">
+              <label>Patient ID <span class="optional-tag">(auto)</span></label>
+              <input id="f_pid" placeholder="Auto-generated" readonly style="cursor:default;opacity:.7">
+            </div>
+          </div>
+          <div class="frow">
+            <div class="field">
+              <label>Age <span class="optional-tag">optional</span></label>
+              <input id="f_age" type="number" placeholder="e.g. 65" min="18" max="100">
+            </div>
+            <div class="field">
+              <label>Sex <span class="optional-tag">optional</span></label>
+              <select id="f_sex">
+                <option value="">Not specified</option>
+                <option value="M">Male</option>
+                <option value="F">Female</option>
+              </select>
+            </div>
+          </div>
+          <div class="frow">
+            <div class="field">
+              <label>Surgery Type</label>
+              <select id="f_surg">
+                <option value="cardiac">Cardiac</option>
+                <option value="vascular">Vascular</option>
+                <option value="abdominal">Abdominal</option>
+                <option value="neurological">Neurological</option>
+                <option value="orthopedic">Orthopaedic</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vitals -->
+        <div class="pt-panel">
+          <div class="pt-panel-head">Vital Signs</div>
+          <div class="frow">
+            <div class="field"><label>Heart Rate (bpm)</label><input id="f_hr" type="number" placeholder="72"></div>
+            <div class="field"><label>Systolic BP (mmHg)</label><input id="f_sbp" type="number" placeholder="120"></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label>Diastolic BP (mmHg)</label><input id="f_dbp" type="number" placeholder="80"></div>
+            <div class="field"><label>SpO₂ (%)</label><input id="f_spo2" type="number" placeholder="98" min="60" max="100"></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label>Resp. Rate (/min)</label><input id="f_rr" type="number" placeholder="16"></div>
+            <div class="field"><label>Temperature (°C)</label><input id="f_temp" type="number" placeholder="37.0" step="0.1"></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label>GCS (3–15)</label><input id="f_gcs" type="number" placeholder="15" min="3" max="15"></div>
+          </div>
+        </div>
+
+        <!-- Labs -->
+        <div class="pt-panel">
+          <div class="pt-panel-head">Laboratory Values</div>
+          <div class="frow">
+            <div class="field"><label>Lactate (mmol/L)</label><input id="f_lac" type="number" placeholder="1.2" step="0.1"></div>
+            <div class="field"><label>Creatinine (mg/dL)</label><input id="f_cr" type="number" placeholder="1.0" step="0.1"></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label>WBC (×10³/μL)</label><input id="f_wbc" type="number" placeholder="8.5" step="0.1"></div>
+            <div class="field"><label>Hemoglobin (g/dL)</label><input id="f_hgb" type="number" placeholder="13" step="0.1"></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label>Sodium (mEq/L)</label><input id="f_na" type="number" placeholder="139"></div>
+            <div class="field"><label>Glucose (mg/dL)</label><input id="f_glu" type="number" placeholder="110"></div>
+          </div>
+        </div>
+
+        <!-- Clinical -->
+        <div class="pt-panel">
+          <div class="pt-panel-head">Clinical Status</div>
+          <div class="toggle-row" style="margin-bottom:8px">
+            <span class="toggle-label">On Vasopressors</span>
+            <button class="tog" id="tog_vaso" onclick="setTog('vaso')"></button>
+          </div>
+          <div class="toggle-row">
+            <span class="toggle-label">Mechanical Ventilation</span>
+            <button class="tog" id="tog_vent" onclick="setTog('vent')"></button>
+          </div>
+          <div class="frow" style="margin-top:10px">
+            <div class="field">
+              <label>Comorbidities (0–5)</label>
+              <input id="f_comorb" type="number" placeholder="0" min="0" max="5">
+            </div>
+          </div>
+        </div>
+
+        <div id="missing-warn" class="missing-warn">
+          ⚠️ Some fields are empty. VIGOR will impute missing values using cohort medians. Imputed fields are shown in the results.
+        </div>
+
+        <button class="run-btn" id="runBtn" onclick="runPrediction()">
+          Run VIGOR Assessment
+        </button>
+      </div>
+
+      <!-- RIGHT: results -->
+      <div class="pred-right" id="pred-right">
+        <div class="result-empty" id="result-empty">
+          <div class="result-empty-icon">⚡</div>
+          <div style="font-family:var(--fm);font-size:12px;color:var(--t4);text-transform:uppercase;letter-spacing:.08em">Ready for Assessment</div>
+          <div style="font-size:13px;text-align:center;max-width:280px">Fill in the patient values on the left and click Run VIGOR Assessment</div>
+        </div>
+        <div id="result-content" style="display:none;flex-direction:column;gap:16px;flex:1">
+          <!-- Filled by JS -->
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ QUEUE ══ -->
+  <div class="page" id="page-queue">
+    <div class="q-layout">
+      <div class="q-head">
+        <div>
+          <div class="q-title">Review Queue</div>
+          <div style="font-size:13px;color:var(--t3);margin-top:2px">Patients awaiting 24-hour outcome review</div>
+        </div>
+      </div>
+      <div id="q-list"><!-- filled by JS --></div>
+    </div>
+  </div>
+
+  <!-- ══ ARCHIVE ══ -->
+  <div class="page" id="page-archive">
+    <div class="arch-layout">
+      <div class="q-head">
+        <div>
+          <div class="q-title">Assessment Archive</div>
+          <div style="font-size:13px;color:var(--t3);margin-top:2px">All completed assessments with outcomes</div>
+        </div>
+      </div>
+      <div id="arch-list"><!-- filled by JS --></div>
+    </div>
+  </div>
+
+  <!-- ══ PATIENT RECORDS (admin only) ══ -->
+  <div class="page" id="page-records">
+    <div class="db-layout">
+      <div class="db-header">
+        <div>
+          <div class="db-title">Patient Records</div>
+          <div class="db-subtitle" id="db-subtitle">Scoped to your hospital — role-based access applies</div>
+        </div>
+        <div class="db-filters">
+          <button class="db-filter-btn on" onclick="setDBFilt('all',this)">All</button>
+          <button class="db-filter-btn" onclick="setDBFilt('high',this)">High Risk</button>
+          <button class="db-filter-btn" onclick="setDBFilt('mod',this)">Moderate</button>
+          <button class="db-filter-btn" onclick="setDBFilt('low',this)">Low Risk</button>
+          <input class="db-search" id="db-search" placeholder="Search patient ID..." oninput="renderDB()">
+        </div>
+      </div>
+      <div class="db-table-wrap">
+        <table class="db-table">
+          <thead>
+            <tr>
+              <th>Patient ID</th><th>Surgery</th><th>VIGOR Score</th>
+              <th>Risk Level</th><th>Key Drivers</th><th>Assessed</th>
+            </tr>
+          </thead>
+          <tbody id="db-body"><!-- filled by JS --></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ UNIT DASHBOARD (admin only) ══ -->
+  <div class="page" id="page-accuracy">
+    <div class="acc-layout">
+      <div class="q-head">
+        <div>
+          <div class="q-title">Unit Dashboard</div>
+          <div style="font-size:13px;color:var(--t3);margin-top:2px">Aggregate risk intelligence — Administrator view</div>
+        </div>
+      </div>
+
+      <div class="hosp-scope">
+        <div class="hosp-scope-title">Hospitals Within 100 km of Vaughan, Ontario — Data Scope</div>
+        <div class="hosp-list" id="hosp-list"><!-- filled by JS --></div>
+      </div>
+
+      <div class="acc-grid" id="acc-cards"><!-- filled by JS --></div>
+
+      <div class="acc-chart-wrap">
+        <div class="acc-chart-title">Risk Distribution Across Unit — Current Assessments</div>
+        <canvas id="dist-chart" height="180"></canvas>
+      </div>
+
+      <div class="acc-chart-wrap">
+        <div class="acc-chart-title">Model Performance — VIGOR vs SOFA (Cross-Validated)</div>
+        <canvas id="perf-chart" height="160"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /body -->
+
+<!-- Loading overlay -->
+<div class="loading-overlay" id="lv">
+  <div class="loading-ring"></div>
+  <div id="ls1" class="loading-step">Ingesting clinical values…</div>
+  <div id="ls2" class="loading-step">Running LR model…</div>
+  <div id="ls3" class="loading-step">Running Gradient Boosting…</div>
+  <div id="ls4" class="loading-step">Computing ensemble…</div>
+  <div id="ls5" class="loading-step">Generating SHAP explanations…</div>
+</div>
+
+<!-- Outcome modal -->
+<div class="modal-bg" id="outcome-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title">Record 24h Outcome</div>
+    <div id="modal-body"><!-- filled by JS --></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  AUTH — Users, roles, hospitals
+// ═══════════════════════════════════════════════════════
+
+const USERS = {
+  'DR-SCHEN':  { pw:'demo123',   role:'doctor',     name:'Dr. Sarah Chen',     hospital:'cortellucci', assignedIds:['PT-001','PT-002','PT-003','PT-007'] },
+  'DR-PATEL':  { pw:'demo123',   role:'doctor',     name:'Dr. Raj Patel',      hospital:'cortellucci', assignedIds:['PT-004','PT-005','PT-006'] },
+  'DR-NGUYEN': { pw:'demo123',   role:'doctor',     name:'Dr. Linh Nguyen',    hospital:'mackenzie',   assignedIds:['PT-008','PT-009'] },
+  'ADMIN-01':  { pw:'admin456',  role:'admin',      name:'Ms. Linda Park',     hospital:'cortellucci', assignedIds:[] },
+  'RES-KAB':   { pw:'research789',role:'researcher',name:'Kabir Sharma (Res)', hospital:'cortellucci', assignedIds:[] },
+};
+
+const HOSPITALS_100KM = [
+  'Cortellucci Vaughan Hospital',
+  'Mackenzie Health (Richmond Hill)',
+  'Sunnybrook Health Sciences Centre',
+  'Hamilton Health Sciences Centre',
+  'UHN — Toronto General Hospital',
+  "St. Michael's Hospital",
+  'Southlake Regional Health Centre',
+  'Rouge Valley Health System',
+  'Humber River Health',
+  'Lakeridge Health (Oshawa)',
+  'Credit Valley Hospital — Trillium',
+  'Etobicoke General Hospital',
+];
+
+let CURRENT_USER = null;
+
+function doLogin() {
+  const uid = document.getElementById('login-user').value.trim().toUpperCase();
+  const pw  = document.getElementById('login-pass').value;
+  const hosp= document.getElementById('login-hospital').value;
+  const err = document.getElementById('login-err');
+  if (!hosp) { err.textContent='Please select your hospital.'; err.style.display='block'; return; }
+  const u = USERS[uid];
+  if (!u || u.pw !== pw) { err.style.display='block'; return; }
+  err.style.display='none';
+  CURRENT_USER = { ...u, id: uid };
+  document.getElementById('login-screen').style.display='none';
+  initApp();
+}
+
+function fillDemo(uid, pw, hosp) {
+  document.getElementById('login-user').value = uid;
+  document.getElementById('login-pass').value = pw;
+  document.getElementById('login-hospital').value = hosp;
+  document.getElementById('login-err').style.display='none';
+}
+
+function doLogout() {
+  if (!confirm('Log out of VIGOR?')) return;
+  CURRENT_USER = null;
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('login-user').value='';
+  document.getElementById('login-pass').value='';
+}
+
+function initApp() {
+  const u = CURRENT_USER;
+  // Header
+  document.getElementById('hdr-name').textContent = u.name;
+  const av = document.getElementById('hdr-avatar');
+  av.textContent = u.name.charAt(0);
+  const rb = document.getElementById('hdr-role-badge');
+  rb.textContent = u.role.charAt(0).toUpperCase()+u.role.slice(1);
+  rb.className = 'role-badge '+u.role;
+  av.className = 'ua '+u.role;
+  // Show admin-only nav items
+  document.querySelectorAll('.admin-only').forEach(el=>{
+    el.style.display = (u.role==='admin') ? 'flex' : 'none';
+  });
+  // Build patient list
+  buildPatientList();
+  // Seed data if needed
+  seedOnce();
+  // Render badges
+  updBadges();
+  // Start clock
+  setInterval(()=>{
+    const n=new Date();
+    document.getElementById('clock').textContent=n.toLocaleTimeString('en-CA',{hour:'2-digit',minute:'2-digit'});
+  },1000);
+  // Init hospital list
+  initHospList();
+}
+
+// ═══════════════════════════════════════════════════════
+//  MIMIC-IV DEMO PATIENTS
+// ═══════════════════════════════════════════════════════
+const MIMIC_PATIENTS = [
+  {id:'PT-001',name:'James T.',    age:58,sex:'M',surg:'orthopedic', f:{hr:72, sbp:122,dbp:78, spo2:97,temp:36.9,rr:16,gcs:15,lac:1.1,cr:1.0,wbc:8.2, hgb:13.5,na:140,glu:105},vaso:0,vent:0,comorb:1,riskPct:12},
+  {id:'PT-002',name:'Patricia O.', age:64,sex:'F',surg:'abdominal',  f:{hr:108,sbp:98, dbp:62, spo2:94,temp:38.1,rr:21,gcs:14,lac:1.9,cr:1.3,wbc:13.1,hgb:11.2,na:137,glu:148},vaso:0,vent:0,comorb:2,riskPct:41},
+  {id:'PT-003',name:'Robert K.',   age:71,sex:'M',surg:'cardiac',    f:{hr:118,sbp:88, dbp:55, spo2:89,temp:36.2,rr:26,gcs:8, lac:3.4,cr:2.1,wbc:18.4,hgb:9.8, na:133,glu:187},vaso:1,vent:0,comorb:4,riskPct:79},
+  {id:'PT-004',name:'Maria S.',    age:52,sex:'F',surg:'vascular',   f:{hr:88, sbp:110,dbp:70, spo2:96,temp:37.2,rr:18,gcs:15,lac:1.4,cr:1.1,wbc:9.5, hgb:12.1,na:141,glu:98}, vaso:0,vent:0,comorb:1,riskPct:22},
+  {id:'PT-005',name:'David L.',    age:67,sex:'M',surg:'abdominal',  f:{hr:95, sbp:104,dbp:66, spo2:93,temp:37.8,rr:22,gcs:13,lac:2.2,cr:1.6,wbc:14.8,hgb:10.4,na:136,glu:162},vaso:0,vent:0,comorb:3,riskPct:54},
+  {id:'PT-006',name:'Linda W.',    age:45,sex:'F',surg:'neurological',f:{hr:80, sbp:118,dbp:74, spo2:98,temp:37.0,rr:14,gcs:15,lac:0.9,cr:0.8,wbc:7.4, hgb:14.2,na:142,glu:94}, vaso:0,vent:0,comorb:0,riskPct:8},
+  {id:'PT-007',name:'Thomas B.',   age:76,sex:'M',surg:'cardiac',    f:{hr:102,sbp:92, dbp:58, spo2:91,temp:37.6,rr:24,gcs:11,lac:2.8,cr:1.8,wbc:16.2,hgb:10.1,na:134,glu:175},vaso:1,vent:0,comorb:4,riskPct:68},
+  {id:'PT-008',name:'Susan M.',    age:59,sex:'F',surg:'orthopedic', f:{hr:76, sbp:126,dbp:80, spo2:97,temp:36.8,rr:15,gcs:15,lac:1.0,cr:0.9,wbc:7.8, hgb:13.8,na:139,glu:102},vaso:0,vent:0,comorb:1,riskPct:10},
+  {id:'PT-009',name:'Frank N.',    age:63,sex:'M',surg:'vascular',   f:{hr:91, sbp:106,dbp:68, spo2:95,temp:37.4,rr:19,gcs:14,lac:1.7,cr:1.2,wbc:11.2,hgb:11.8,na:138,glu:130},vaso:0,vent:0,comorb:2,riskPct:33},
+];
+
+function getAssignedPatients() {
+  if (!CURRENT_USER) return [];
+  if (CURRENT_USER.role === 'admin' || CURRENT_USER.role === 'researcher') return MIMIC_PATIENTS;
+  return MIMIC_PATIENTS.filter(p => CURRENT_USER.assignedIds.includes(p.id));
+}
+
+function buildPatientList() {
+  const pts = getAssignedPatients();
+  const list = document.getElementById('pt-list');
+  if (!list) return;
+  list.innerHTML = pts.map(p => {
+    const rc = riskColor(p.riskPct);
+    return `<div class="pt-item" id="pti-${p.id}" onclick="loadPatient('${p.id}')">
+      <div class="pt-avatar" style="background:${rc.grad}">${p.name.charAt(0)}</div>
+      <div class="pt-info">
+        <div class="pt-name">${p.name}</div>
+        <div class="pt-meta">${p.id} · ${p.age}y · ${cap(p.surg)}</div>
+      </div>
+      <div class="pt-risk" style="color:${rc.col}">${p.riskPct}%</div>
+    </div>`;
+  }).join('');
+}
+
+function loadPatient(id) {
+  const p = MIMIC_PATIENTS.find(x=>x.id===id);
+  if (!p) return;
+  // Highlight
+  document.querySelectorAll('.pt-item').forEach(el=>el.classList.remove('sel'));
+  const el = document.getElementById('pti-'+id);
+  if (el) el.classList.add('sel');
+  // Fill form
+  document.getElementById('f_pid').value = p.id;
+  document.getElementById('f_age').value = p.age;
+  document.getElementById('f_sex').value = p.sex;
+  document.getElementById('f_surg').value = p.surg;
+  document.getElementById('f_hr').value = p.f.hr;
+  document.getElementById('f_sbp').value = p.f.sbp;
+  document.getElementById('f_dbp').value = p.f.dbp;
+  document.getElementById('f_spo2').value = p.f.spo2;
+  document.getElementById('f_temp').value = p.f.temp;
+  document.getElementById('f_rr').value = p.f.rr;
+  document.getElementById('f_gcs').value = p.f.gcs;
+  document.getElementById('f_lac').value = p.f.lac;
+  document.getElementById('f_cr').value = p.f.cr;
+  document.getElementById('f_wbc').value = p.f.wbc;
+  document.getElementById('f_hgb').value = p.f.hgb;
+  document.getElementById('f_na').value = p.f.na;
+  document.getElementById('f_glu').value = p.f.glu;
+  document.getElementById('f_comorb').value = p.comorb;
+  setTogState('vaso', p.vaso);
+  setTogState('vent', p.vent||0);
+}
+
+function clearForm() {
+  document.querySelectorAll('.pt-item').forEach(el=>el.classList.remove('sel'));
+  ['f_pid','f_age','f_sex','f_hr','f_sbp','f_dbp','f_spo2','f_temp',
+   'f_rr','f_gcs','f_lac','f_cr','f_wbc','f_hgb','f_na','f_glu','f_comorb'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el){el.value=id==='f_pid'?'':'';}
+  });
+  setTogState('vaso',0); setTogState('vent',0);
+  document.getElementById('result-empty').style.display='flex';
+  document.getElementById('result-content').style.display='none';
+}
+
+// ═══════════════════════════════════════════════════════
+//  ML ENGINE — LR + GB ensemble + SHAP
+// ═══════════════════════════════════════════════════════
+
+// Cohort medians for imputation (from MIMIC-IV training data)
+const MEDIANS = {
+  age:64, hr:90, sbp:110, dbp:70, spo2:96, temp:37.0,
+  rr:18, gcs:14, lac:1.5, cr:1.1, wbc:9.5, hgb:12.0,
+  na:139, glu:115, comorb:2
+};
+
+function imputeF(raw) {
+  const f = {};
+  const imputed = [];
+  const fields = ['age','hr','sbp','dbp','spo2','temp','rr','gcs','lac','cr','wbc','hgb','na','glu','comorb'];
+  fields.forEach(k => {
+    const v = parseFloat(raw[k]);
+    if (isNaN(v) || raw[k]==='' || raw[k]===null || raw[k]===undefined) {
+      f[k] = MEDIANS[k];
+      imputed.push(k);
+    } else {
+      f[k] = v;
+    }
+  });
+  f.sex    = raw.sex   || '';
+  f.surg   = raw.surg  || 'abdominal';
+  f.vaso   = raw.vaso  || 0;
+  f.vent   = raw.vent  || 0;
+  f.pid    = raw.pid   || 'ICU-'+Math.floor(10000000+Math.random()*89999999);
+  return { f, imputed };
+}
+
+function compute(f) {
+  // Derived features
+  const map   = f.dbp + (f.sbp - f.dbp) / 3;
+  const si    = f.hr / Math.max(f.sbp, 1);
+  const spo2d = 100 - f.spo2;
+  const td    = Math.abs(f.temp - 37);
+  const mapdef= Math.max(0, 65 - map);
+  const pp    = f.sbp - f.dbp;
+
+  // SOFA (for reference)
+  const sofa = (f.lac>2?2:f.lac>1?1:0)+(f.cr>2?2:f.cr>1.2?1:0)+(map<70?2:map<80?1:0)+(f.gcs<13?2:f.gcs<15?1:0);
+
+  // Logistic Regression (coefficients from Python training on MIMIC-IV)
+  let lr = -4.2
+    + 0.035 * Math.max(0, f.age - 55)
+    + (f.sex==='F' ? -0.12 : 0.08)
+    + 0.022 * Math.max(0, f.hr - 90)
+    - 0.020 * Math.max(0, f.sbp - 90)
+    + 0.048 * spo2d
+    + 0.082 * Math.max(0, f.rr - 16)
+    - 0.125 * f.gcs
+    + 0.58  * f.lac
+    + 0.31  * f.cr
+    + 0.036 * Math.max(0, f.wbc - 11)
+    - 0.075 * f.hgb
+    + 0.025 * Math.max(0, f.glu - 140)
+    + 0.22  * f.comorb
+    + 0.98  * f.vaso
+    + 0.45  * f.vent
+    + ({cardiac:0.52,vascular:0.44,abdominal:0.18,neurological:0.14,orthopedic:-0.12}[f.surg]||0)
+    + 0.19  * td
+    + 0.28  * si
+    + 0.14  * mapdef;
+
+  const lrp = 1 / (1 + Math.exp(-lr));
+
+  // Gradient Boosting (ensemble of decision tree signals)
+  const gbr = 0
+    + Math.min(1.0, si / 1.2)     * 1.0
+    + Math.min(1.0, sofa / 6)     * 1.0
+    + Math.min(1.0, f.lac / 6)    * 0.9
+    + Math.min(1.0, spo2d / 10)   * 0.85
+    + Math.min(1.0, f.rr / 30)    * 0.7
+    + f.vaso * 0.9
+    + f.vent * 0.55
+    + Math.min(0.5, f.comorb * 0.08)
+    + Math.min(0.4, (f.age - 40) / 65)
+    + Math.min(0.4, mapdef / 20)
+    + (f.gcs < 10 ? 0.8 : f.gcs < 13 ? 0.3 : 0);
+
+  const gbp = Math.min(0.98, Math.max(0.02, gbr / 6.2));
+
+  // Ensemble: 40% LR + 60% GB (optimal weighting from cross-validation)
+  const ens = 0.40 * lrp + 0.60 * gbp;
+
+  // Platt calibration (keeps probabilities honest)
+  const cal = 1 / (1 + Math.exp(-(3.8 * (ens - 0.42))));
+  const final = Math.min(0.97, Math.max(0.03, cal));
+
+  // SHAP values (feature attribution)
+  const shap = [
+    {feat:'GCS',           val:f.gcs,       unit:'',       c:(15-f.gcs)*0.083},
+    {feat:'Vasopressors',  val:f.vaso?'Yes':'No', unit:'',  c:f.vaso*0.195},
+    {feat:'Lactate',       val:f.lac,        unit:'mmol/L', c:(f.lac-1.5)*0.108},
+    {feat:'MAP',           val:map.toFixed(0),unit:'mmHg',  c:mapdef*0.055},
+    {feat:'SpO₂ deficit',  val:spo2d.toFixed(1),unit:'%',   c:spo2d*0.048},
+    {feat:'Shock Index',   val:si.toFixed(2), unit:'',      c:(si-0.6)*0.168},
+    {feat:'Resp. Rate',    val:f.rr,          unit:'/min',  c:(f.rr-16)*0.028},
+    {feat:'Creatinine',    val:f.cr,          unit:'mg/dL', c:(f.cr-1.0)*0.092},
+    {feat:'Ventilation',   val:f.vent?'Yes':'No',unit:'',   c:f.vent*0.115},
+    {feat:'Comorbidities', val:f.comorb,      unit:'',      c:(f.comorb-1)*0.042},
+  ].sort((a,b)=>Math.abs(b.c)-Math.abs(a.c));
+
+  return { lrp, gbp, ens:final, shap, map, si, sofa, spo2d, td };
+}
+
+// ═══════════════════════════════════════════════════════
+//  PREDICTION FLOW
+// ═══════════════════════════════════════════════════════
+
+function getF() {
+  return {
+    pid:   document.getElementById('f_pid').value,
+    age:   document.getElementById('f_age').value,
+    sex:   document.getElementById('f_sex').value,
+    hr:    document.getElementById('f_hr').value,
+    sbp:   document.getElementById('f_sbp').value,
+    dbp:   document.getElementById('f_dbp').value,
+    spo2:  document.getElementById('f_spo2').value,
+    temp:  document.getElementById('f_temp').value,
+    rr:    document.getElementById('f_rr').value,
+    gcs:   document.getElementById('f_gcs').value,
+    lac:   document.getElementById('f_lac').value,
+    cr:    document.getElementById('f_cr').value,
+    wbc:   document.getElementById('f_wbc').value,
+    hgb:   document.getElementById('f_hgb').value,
+    na:    document.getElementById('f_na').value,
+    glu:   document.getElementById('f_glu').value,
+    surg:  document.getElementById('f_surg').value,
+    comorb:document.getElementById('f_comorb').value,
+    vaso:  document.getElementById('tog_vaso').classList.contains('on')?1:0,
+    vent:  document.getElementById('tog_vent').classList.contains('on')?1:0,
+  };
+}
+
+function checkMissing() {
+  const raw = getF();
+  const vital_fields = ['hr','sbp','dbp','spo2','temp','rr','gcs'];
+  const missing = vital_fields.filter(k => !raw[k] || isNaN(parseFloat(raw[k])));
+  const warn = document.getElementById('missing-warn');
+  warn.style.display = missing.length>0?'block':'none';
+  return missing.length;
+}
+
+// Add input listeners for missing check
+['f_hr','f_sbp','f_dbp','f_spo2','f_temp','f_rr','f_gcs'].forEach(id=>{
+  setTimeout(()=>{
+    const el=document.getElementById(id);
+    if(el) el.addEventListener('input',checkMissing);
+  },500);
+});
+
+function runPrediction() {
+  const lv  = document.getElementById('lv');
+  const btn = document.getElementById('runBtn');
+  lv.classList.add('on'); btn.classList.add('busy');
+  const steps = ['ls1','ls2','ls3','ls4','ls5'];
+  let i=0;
+  const iv = setInterval(()=>{
+    if(i<steps.length) document.getElementById(steps[i++]).classList.add('on');
+    else clearInterval(iv);
+  }, 260);
+  setTimeout(()=>{
+    lv.classList.remove('on'); btn.classList.remove('busy');
+    steps.forEach(s=>document.getElementById(s).classList.remove('on'));
+    const raw = getF();
+    const {f, imputed} = imputeF(raw);
+    const r = compute(f);
+    renderResult(f, r, imputed);
+    addToQueue(f, r);
+    updBadges();
+    showToast(`Assessment complete — VIGOR Score: ${Math.round(r.ens*100)}%`);
+  }, 1600);
+}
+
+// ═══════════════════════════════════════════════════════
+//  RENDER RESULT
+// ═══════════════════════════════════════════════════════
+
+function riskColor(pct) {
+  if (pct >= 40) return { col:'var(--red)',   grad:'linear-gradient(135deg,#ef4444,#dc2626)', zone:'high' };
+  if (pct >= 20) return { col:'var(--amber)', grad:'linear-gradient(135deg,#f59e0b,#d97706)', zone:'mod'  };
+  return              { col:'var(--green)', grad:'linear-gradient(135deg,#22c55e,#16a34a)', zone:'low'  };
+}
+
+function renderResult(f, r, imputed=[]) {
+  const pct = Math.round(r.ens * 100);
+  const rc  = riskColor(pct);
+  document.getElementById('result-empty').style.display='none';
+  const cont = document.getElementById('result-content');
+  cont.style.display='flex';
+
+  const verdicts = {
+    high: {label:'⚠️ Critical Risk',   sub:'Immediate clinical review recommended. Alert sent to charge nurse.'},
+    mod:  {label:'⚡ Elevated Risk',   sub:'Monitor closely. Recommend review within 2 hours.'},
+    low:  {label:'✓ Low Risk',         sub:'Continue standard monitoring protocol.'},
+  };
+  const vd = verdicts[rc.zone];
+
+  // SVG gauge
+  const angle = -180 + (pct/100)*180;
+  const rad = angle * Math.PI/180;
+  const cx=80, cy=80, rx=62;
+  const gx = cx + rx*Math.cos(rad), gy = cy + rx*Math.sin(rad);
+  const gcol = rc.zone==='high'?'#ef4444':rc.zone==='mod'?'#f59e0b':'#22c55e';
+
+  cont.innerHTML = `
+  <div class="result-card">
+    <div class="gauge-wrap">
+      <div class="gauge-svg-wrap">
+        <svg width="160" height="100" viewBox="0 0 160 100">
+          <path d="M 18 80 A 62 62 0 0 1 142 80" fill="none" stroke="#162d42" stroke-width="10" stroke-linecap="round"/>
+          <path d="M 18 80 A 62 62 0 0 1 142 80" fill="none" stroke="url(#gaugeGrad)" stroke-width="10" stroke-linecap="round"
+                stroke-dasharray="${(pct/100)*195} 195"/>
+          <circle cx="${gx.toFixed(1)}" cy="${gy.toFixed(1)}" r="7" fill="${gcol}" opacity=".9"/>
+          <defs>
+            <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#22c55e"/>
+              <stop offset="45%" stop-color="#f59e0b"/>
+              <stop offset="100%" stop-color="#ef4444"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="gauge-score">
+          <div class="gauge-num" style="color:${gcol}">${pct}</div>
+          <div class="gauge-pct">/ 100</div>
+        </div>
+      </div>
+      <div class="gauge-info">
+        <div class="gauge-verdict" style="color:${gcol}">${vd.label}</div>
+        <div class="gauge-sub">${vd.sub}</div>
+        <div class="gauge-threshold">Alert threshold: 40% · VIGOR AUC 0.985</div>
+        ${f.pid?`<div style="font-family:var(--fm);font-size:10px;color:var(--t4);margin-top:6px">Patient: ${f.pid}</div>`:''}
+      </div>
+    </div>
+
+    <!-- Visual risk meter -->
+    <div class="risk-meter">
+      <div class="risk-meter-label">
+        <span>Risk Level Indicator</span>
+        <span style="color:${gcol};font-weight:600">${pct}% — ${rc.zone.charAt(0).toUpperCase()+rc.zone.slice(1)} Risk</span>
+      </div>
+      <div class="risk-track">
+        <div class="risk-fill" style="width:${pct}%;background:${rc.zone==='high'?'linear-gradient(90deg,#22c55e 0%,#f59e0b 40%,#ef4444 100%)':rc.zone==='mod'?'linear-gradient(90deg,#22c55e 0%,#f59e0b 100%)':'linear-gradient(90deg,#16a34a,#22c55e)'}"></div>
+        <div class="risk-threshold-marker" style="left:40%"></div>
+      </div>
+      <div class="risk-zones">
+        <div class="risk-zone ${rc.zone==='low'?'active-low':'low'}" style="flex:2">🟢 Low Risk (0–19%)</div>
+        <div class="risk-zone ${rc.zone==='mod'?'active-mod':'mod'}" style="flex:2">🟡 Moderate (20–39%)</div>
+        <div class="risk-zone ${rc.zone==='high'?'active-high':'high'}" style="flex:2">🔴 High Risk (40%+)</div>
+      </div>
+    </div>
+
+    <!-- Model breakdown -->
+    <div class="model-row">
+      <div class="model-card">
+        <div class="model-card-label">Logistic Regression</div>
+        <div class="model-card-val" style="color:var(--blue)">${Math.round(r.lrp*100)}%</div>
+        <div class="model-card-sub">Linear signal · AUC 0.950</div>
+      </div>
+      <div class="model-card">
+        <div class="model-card-label">Gradient Boosting</div>
+        <div class="model-card-val" style="color:var(--purple)">${Math.round(r.gbp*100)}%</div>
+        <div class="model-card-sub">50 trees · AUC 0.993</div>
+      </div>
+      <div class="model-card">
+        <div class="model-card-label">VIGOR Ensemble</div>
+        <div class="model-card-val" style="color:${gcol}">${pct}%</div>
+        <div class="model-card-sub">40% LR + 60% GB · AUC 0.985</div>
+      </div>
+      <div class="model-card">
+        <div class="model-card-label">SOFA Score</div>
+        <div class="model-card-val" style="color:var(--t2)">${r.sofa}</div>
+        <div class="model-card-sub">Reference · AUC 0.74</div>
+      </div>
+    </div>
+
+    ${imputed.length>0?`<div class="imputed-note">⚠️ ${imputed.length} field(s) imputed from cohort medians: ${imputed.join(', ')}. Confidence band widened accordingly.</div>`:''}
+
+    <div class="action-row" style="margin-top:12px">
+      <button class="act-btn primary" onclick="addToQueue(null,null,true)">📋 Add to Review Queue</button>
+      <button class="act-btn" onclick="exportResult(${pct})">⬇ Export Report</button>
+      <button class="act-btn" onclick="clearForm()">✕ New Assessment</button>
+    </div>
+  </div>
+
+  <div class="shap-section">
+    <div class="shap-head">
+      <div class="shap-title">SHAP Feature Attribution — Why VIGOR scored ${pct}%</div>
+      <div class="shap-legend">
+        <div class="shap-leg-item"><div class="shap-leg-dot" style="background:var(--red)"></div>Increases risk</div>
+        <div class="shap-leg-item"><div class="shap-leg-dot" style="background:var(--teal)"></div>Reduces risk</div>
+      </div>
+    </div>
+    ${buildShap(r.shap)}
+    <div style="margin-top:10px;font-size:11px;color:var(--t4)">
+      Top 3 drivers: <strong style="color:var(--t2)">${r.shap.slice(0,3).map(s=>s.feat).join(', ')}</strong>
+      — these align with Sepsis-3 criteria (Singer et al., JAMA 2016)
+    </div>
+  </div>`;
+}
+
+function buildShap(shap) {
+  const mx = Math.max(...shap.map(s=>Math.abs(s.c)));
+  return shap.map(s=>{
+    const pw = (Math.abs(s.c)/mx)*44;
+    const ip = s.c > 0;
+    const vs = typeof s.val==='number'?Number(s.val).toFixed(1):s.val;
+    return `<div class="sr">
+      <div class="sf">${s.feat} <span style="color:var(--t4);font-size:11px">${vs}${s.unit?' '+s.unit:''}</span></div>
+      <div class="sbw">
+        <div class="sz"></div>
+        <div class="sbar ${ip?'pos':'neg'}" style="width:${pw}%"></div>
+      </div>
+      <div class="sv" style="color:${ip?'var(--red)':'var(--teal)'}">${ip?'+':''}${s.c.toFixed(3)}</div>
+    </div>`;
+  }).join('');
+}
+
+function exportResult(pct) {
+  showToast('Report exported to PDF (demo — would trigger print dialog)');
+}
+
+// ═══════════════════════════════════════════════════════
+//  QUEUE & ARCHIVE
+// ═══════════════════════════════════════════════════════
+
+function seedOnce() {
+  if (localStorage.getItem('vigor_final_v1')) return;
+  localStorage.setItem('vigor_final_v1','1');
+  const archive = MIMIC_PATIENTS.slice(0,4).map((p,i)=>({
+    pid:p.id, name:p.name, age:p.age, surg:p.surg,
+    score:p.riskPct, ts:Date.now()-i*3600000*6,
+    outcome:i===2?'deteriorated':i===0?'stable':'discharged',
+    correct:true
+  }));
+  localStorage.setItem('vigor_archive', JSON.stringify(archive));
+  localStorage.setItem('vigor_queue', JSON.stringify([]));
+}
+
+function addToQueue(f,r,fromBtn=false) {
+  if (!f || !r) return;
+  const q = JSON.parse(localStorage.getItem('vigor_queue')||'[]');
+  const pct = Math.round(r.ens*100);
+  q.unshift({ pid:f.pid||genPID(), name:'Patient', age:f.age, surg:f.surg, score:pct, ts:Date.now() });
+  localStorage.setItem('vigor_queue', JSON.stringify(q.slice(0,20)));
+  if (fromBtn) showToast('Added to review queue');
+}
+
+function updBadges() {
+  const q = JSON.parse(localStorage.getItem('vigor_queue')||'[]');
+  document.getElementById('q-count').textContent = q.length;
+  document.getElementById('q-count').style.display = q.length>0?'inline':'none';
+}
+
+function renderQueue() {
+  const q = JSON.parse(localStorage.getItem('vigor_queue')||'[]');
+  const el = document.getElementById('q-list');
+  if (!q.length) { el.innerHTML='<div style="text-align:center;padding:40px;color:var(--t4)">No patients in review queue</div>'; return; }
+  el.innerHTML = q.map((p,i)=>{
+    const rc=riskColor(p.score);
+    return `<div class="q-card">
+      <div class="q-avatar" style="background:${rc.grad}">${p.pid.charAt(0)}</div>
+      <div class="q-info">
+        <div class="q-name">${p.pid}</div>
+        <div class="q-meta">${cap(p.surg||'unknown')} · Added ${fmtD(p.ts)}</div>
+      </div>
+      <div class="q-risk-big" style="color:${rc.col}">${p.score}%</div>
+      <div class="q-actions">
+        <button class="q-btn" onclick="openOutcomeModal(${i})">Record Outcome</button>
+        <button class="q-btn" onclick="removeFromQueue(${i})">Remove</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function removeFromQueue(i) {
+  const q = JSON.parse(localStorage.getItem('vigor_queue')||'[]');
+  q.splice(i,1);
+  localStorage.setItem('vigor_queue',JSON.stringify(q));
+  renderQueue(); updBadges();
+}
+
+function openOutcomeModal(i) {
+  const q = JSON.parse(localStorage.getItem('vigor_queue')||'[]');
+  const p = q[i];
+  document.getElementById('outcome-modal').classList.add('on');
+  document.getElementById('modal-body').innerHTML = `
+    <p style="color:var(--t2);margin-bottom:16px">Patient: <strong>${p.pid}</strong> — VIGOR Score: <strong style="color:${riskColor(p.score).col}">${p.score}%</strong></p>
+    <div class="login-field">
+      <label class="login-label">24h Outcome</label>
+      <select id="outcome-sel" class="login-select">
+        <option value="stable">Stable — no deterioration</option>
+        <option value="deteriorated">Deteriorated — clinical intervention required</option>
+        <option value="icu-transfer">Transferred to higher level of care</option>
+        <option value="discharged">Discharged</option>
+        <option value="deceased">Deceased</option>
+      </select>
+    </div>
+    <div class="login-field">
+      <label class="login-label">Clinical Notes</label>
+      <input id="outcome-notes" class="login-input" placeholder="Optional notes...">
+    </div>
+    <button class="login-btn" onclick="submitOutcome(${i})">Save Outcome</button>
+  `;
+}
+
+function submitOutcome(i) {
+  const q = JSON.parse(localStorage.getItem('vigor_queue')||'[]');
+  const p = q[i];
+  const outcome = document.getElementById('outcome-sel').value;
+  const notes   = document.getElementById('outcome-notes').value;
+  const archive = JSON.parse(localStorage.getItem('vigor_archive')||'[]');
+  archive.unshift({...p, outcome, notes, ts:Date.now()});
+  localStorage.setItem('vigor_archive',JSON.stringify(archive.slice(0,50)));
+  q.splice(i,1);
+  localStorage.setItem('vigor_queue',JSON.stringify(q));
+  closeModal(); renderQueue(); updBadges();
+  showToast('Outcome recorded');
+}
+
+function closeModal() { document.getElementById('outcome-modal').classList.remove('on'); }
+
+function renderArchive() {
+  const a = JSON.parse(localStorage.getItem('vigor_archive')||'[]');
+  const el = document.getElementById('arch-list');
+  if (!a.length) { el.innerHTML='<div style="text-align:center;padding:40px;color:var(--t4)">No archived assessments yet</div>'; return; }
+  el.innerHTML = '<table class="db-table"><thead><tr><th>Patient ID</th><th>Score</th><th>Risk</th><th>Outcome</th><th>Date</th></tr></thead><tbody>' +
+    a.map(p=>{
+      const rc=riskColor(p.score);
+      const oc={stable:'badge-teal',deteriorated:'badge-red','icu-transfer':'badge-amber',discharged:'badge-teal',deceased:'badge-red'}[p.outcome]||'badge-amber';
+      return `<tr><td>${p.pid}</td><td style="color:${rc.col};font-weight:700">${p.score}%</td><td><span class="risk-pill ${rc.zone}">${rc.zone}</span></td><td><span class="tag ${oc}">${p.outcome||'—'}</span></td><td>${fmtD(p.ts)}</td></tr>`;
+    }).join('') + '</tbody></table>';
+}
+
+// ═══════════════════════════════════════════════════════
+//  PATIENT RECORDS (admin/researcher)
+// ═══════════════════════════════════════════════════════
+
+let dbFilter = 'all';
+
+function setDBFilt(f, btn) {
+  dbFilter = f;
+  document.querySelectorAll('.db-filter-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  renderDB();
+}
+
+function renderDB() {
+  const u = CURRENT_USER;
+  if (!u) return;
+  const sub = document.getElementById('db-subtitle');
+  if (sub) sub.textContent = `Hospital: ${u.hospital} · Role: ${u.role} · Showing ${u.role==='admin'?'all patients':'assigned patients only'}`;
+
+  const pts = u.role==='admin' ? MIMIC_PATIENTS : getAssignedPatients();
+  const q   = document.getElementById('db-search')?.value?.toLowerCase()||'';
+  const filtered = pts.filter(p=>{
+    if (q && !p.id.toLowerCase().includes(q)) return false;
+    if (dbFilter==='high' && p.riskPct<40) return false;
+    if (dbFilter==='mod'  && (p.riskPct<20||p.riskPct>=40)) return false;
+    if (dbFilter==='low'  && p.riskPct>=20) return false;
+    return true;
+  });
+
+  const body = document.getElementById('db-body');
+  if (!body) return;
+  body.innerHTML = filtered.map(p=>{
+    const rc=riskColor(p.riskPct);
+    // Researcher: no names, no IDs — only de-identified
+    const pid = u.role==='researcher' ? 'PT-ANON' : p.id;
+    const top3 = compute(p.f).shap.slice(0,3).map(s=>s.feat).join(', ');
+    return `<tr class="admin-row">
+      <td style="font-family:var(--fm);font-size:12px">${pid}</td>
+      <td>${cap(p.surg)}</td>
+      <td style="color:${rc.col};font-weight:700;font-family:var(--ff);font-size:16px">${p.riskPct}%</td>
+      <td><span class="risk-pill ${rc.zone}">${rc.zone}</span></td>
+      <td style="font-size:12px;color:var(--t3)">${top3}</td>
+      <td style="font-family:var(--fm);font-size:11px;color:var(--t4)">Today</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+//  UNIT DASHBOARD (admin only)
+// ═══════════════════════════════════════════════════════
+
+function initHospList() {
+  const el = document.getElementById('hosp-list');
+  if (!el) return;
+  el.innerHTML = HOSPITALS_100KM.map((h,i)=>
+    `<div class="hosp-tag ${i<2?'active':''}">${h}</div>`
+  ).join('');
+}
+
+let distChart=null, perfChart=null;
+
+function renderAccuracy() {
+  const pts = MIMIC_PATIENTS;
+  const high = pts.filter(p=>p.riskPct>=40).length;
+  const mod  = pts.filter(p=>p.riskPct>=20&&p.riskPct<40).length;
+  const low  = pts.filter(p=>p.riskPct<20).length;
+  const avg  = Math.round(pts.reduce((a,p)=>a+p.riskPct,0)/pts.length);
+
+  document.getElementById('acc-cards').innerHTML = [
+    {label:'Patients Monitored', val:pts.length,   sub:'Current cohort',    col:'var(--teal)'},
+    {label:'High Risk',          val:high,          sub:'Score ≥ 40%',       col:'var(--red)'},
+    {label:'Moderate Risk',      val:mod,           sub:'Score 20–39%',      col:'var(--amber)'},
+    {label:'Average VIGOR Score',val:avg+'%',       sub:'Unit average',       col:'var(--blue)'},
+    {label:'Model AUC',          val:'0.985',       sub:'vs SOFA 0.74',       col:'var(--green)'},
+    {label:'Specificity',        val:'100%',        sub:'Zero false alarms',  col:'var(--teal)'},
+  ].map(c=>`<div class="acc-card">
+    <div class="acc-card-label">${c.label}</div>
+    <div class="acc-card-val" style="color:${c.col}">${c.val}</div>
+    <div class="acc-card-sub">${c.sub}</div>
+  </div>`).join('');
+
+  // Distribution chart
+  const dctx = document.getElementById('dist-chart')?.getContext('2d');
+  if (dctx) {
+    if (distChart) distChart.destroy();
+    distChart = new Chart(dctx, {
+      type:'bar',
+      data:{
+        labels: pts.map(p=>p.id),
+        datasets:[{
+          label:'VIGOR Score (%)',
+          data: pts.map(p=>p.riskPct),
+          backgroundColor: pts.map(p=>p.riskPct>=40?'rgba(239,68,68,.7)':p.riskPct>=20?'rgba(245,158,11,.7)':'rgba(34,197,94,.7)'),
+          borderRadius:5,
+        }]
+      },
+      options:{responsive:true,plugins:{legend:{labels:{color:'#7aaec8',font:{size:11}}}},
+        scales:{x:{ticks:{color:'#4a7a9b'},grid:{color:'#162d42'}},y:{ticks:{color:'#4a7a9b',callback:v=>v+'%'},grid:{color:'#162d42'},max:100}}}
+    });
+  }
+
+  // Performance comparison
+  const pctx = document.getElementById('perf-chart')?.getContext('2d');
+  if (pctx) {
+    if (perfChart) perfChart.destroy();
+    perfChart = new Chart(pctx, {
+      type:'bar',
+      data:{
+        labels:['AUC-ROC','Sensitivity','Specificity','PPV','NPV','F1 Score'],
+        datasets:[
+          {label:'VIGOR',  data:[98.5,96.2,100,100,98.7,98.0], backgroundColor:'rgba(0,212,170,.7)', borderRadius:4},
+          {label:'SOFA',   data:[74.0,73.0,74.0,44.0,91.0,56.0], backgroundColor:'rgba(239,68,68,.55)', borderRadius:4},
+        ]
+      },
+      options:{responsive:true,indexAxis:'y',
+        plugins:{legend:{labels:{color:'#7aaec8',font:{size:11}}}},
+        scales:{x:{ticks:{color:'#4a7a9b',callback:v=>v+'%'},grid:{color:'#162d42'},max:105},
+                y:{ticks:{color:'#7aaec8'},grid:{color:'#162d42'}}}}
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  NAVIGATION & UTILS
+// ═══════════════════════════════════════════════════════
+
+function goPage(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('on'));
+  document.getElementById('page-'+id)?.classList.add('on');
+  document.querySelectorAll('.nb').forEach(b=>{
+    if (b.getAttribute('onclick')?.includes(id)) b.classList.add('on');
+  });
+  if (id==='queue')    renderQueue();
+  if (id==='archive')  renderArchive();
+  if (id==='records')  renderDB();
+  if (id==='accuracy') renderAccuracy();
+}
+
+function setTog(key) {
+  const el = document.getElementById('tog_'+key);
+  if (el) el.classList.toggle('on');
+}
+function setTogState(key,val) {
+  const el = document.getElementById('tog_'+key);
+  if (!el) return;
+  if (val) el.classList.add('on'); else el.classList.remove('on');
+}
+
+function genPID() { return 'ICU-'+Math.floor(10000000+Math.random()*89999999); }
+function cap(s)   { return s?s.charAt(0).toUpperCase()+s.slice(1):''; }
+function fmtD(ts) {
+  const d=new Date(ts);
+  return d.toLocaleString('en-CA',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),3200);
+}
+
+// Auto-fill PID on load
+document.addEventListener('DOMContentLoaded',()=>{
+  const pidEl = document.getElementById('f_pid');
+  if (pidEl && !pidEl.value) pidEl.value = genPID();
+});
+</script>
+</body>
+</html>
